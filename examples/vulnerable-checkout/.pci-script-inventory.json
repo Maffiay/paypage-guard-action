@@ -1,0 +1,28 @@
+{
+  "schema": "paypage-guard/inventory/v1",
+  "pciStandard": "PCI-DSS v4.0.1 Req 6.4.3",
+  "scripts": [
+    {
+      "id": "SCRIPT-001",
+      "kind": "external",
+      "src": "https://js.stripe.com/v3/",
+      "integrity_method": "csp",
+      "owner": "payments-platform",
+      "business_justification": "Required Stripe.js v3 tokenization iframe loader for card checkout.",
+      "authorized_by": "security-lead@acme.example",
+      "authorized_date": "2026-01-15",
+      "review_due_date": "2027-01-15"
+    },
+    {
+      "id": "SCRIPT-002",
+      "kind": "external",
+      "src": "https://cdn.example.com/checkout-ui-2.4.1.min.js",
+      "integrity_method": "sri",
+      "owner": "checkout-web",
+      "business_justification": "Short",
+      "authorized_by": "security-lead@acme.example",
+      "authorized_date": "2025-01-01",
+      "review_due_date": "2025-12-31"
+    }
+  ]
+}

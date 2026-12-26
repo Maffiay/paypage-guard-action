@@ -1,0 +1,45 @@
+name: PCI-DSS 11.6.1 Weekly Payment-Page Tamper Monitor
+
+on:
+  schedule:
+    # Runs every Monday at 06:00 UTC (satisfies Req 11.6.1 >= weekly tamper check cadence)
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  weekly-tamper-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify Live Checkout Headers & Script SHA-384 Baseline
+        id: monitor
+        uses: Maffiay/paypage-guard-action@v1
+        with:
+          paths: 'public/checkout'
+          inventory-path: '.pci-script-inventory.json'
+          target-urls: |
+            https://yourstore.example.com/checkout
+          baseline-path: '.pci-baseline.lock.json'
+          hash-external-scripts: 'true'
+          fail-on: 'high'
+          license-key: ${{ secrets.PAYPAGE_GUARD_LICENSE }}
+
+      - name: Archive QSA Audit Evidence Bundle (90+ Days Retention)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pci-qsa-evidence-${{ github.run_id }}
+          path: .paypage-guard-report/
+          retention-days: 90
+
+      - name: Notify Slack Security Channel on Tamper Alert (Pro)
+        if: failure() && steps.monitor.outputs.tamper-alert-path != '' && secrets.SLACK_SECURITY_WEBHOOK != ''
+        run: |
+          curl -fsS -X POST -H 'Content-type: application/json' \
+            --data @"${{ steps.monitor.outputs.tamper-alert-path }}" \
+            "${{ secrets.SLACK_SECURITY_WEBHOOK }}"

@@ -1,0 +1,98 @@
+name: 'PayPageGuard — PCI-DSS 6.4.3 & 11.6.1 Script Gate'
+description: 'Zero-dependency payment-page script inventory, SRI/CSP linter & weekly tamper monitor for PCI-DSS v4.0.1 Req 6.4.3 & 11.6.1.'
+author: 'Maffiay'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  paths:
+    description: 'Comma- or newline-separated payment-page files or directories to scan (HTML, JSX/TSX, Vue, Svelte, Astro, PHP, Liquid, EJS, HBS).'
+    required: false
+    default: '.'
+  inventory-path:
+    description: 'Path to the version-controlled PCI-DSS 6.4.3 script inventory & authorization JSON manifest.'
+    required: false
+    default: '.pci-script-inventory.json'
+  allowed-domains:
+    description: 'Optional comma- or newline-separated allowlist of script domains (e.g. js.stripe.com, cdn.example.com).'
+    required: false
+    default: ''
+  require-sri:
+    description: 'Require Subresource Integrity (sha256/sha384/sha512) + crossorigin on external scripts (auto-exempts dynamic PSP loaders documented with integrity_method: csp).'
+    required: false
+    default: 'true'
+  check-csp:
+    description: 'Audit Content-Security-Policy and security headers across <meta>, vercel.json, netlify.toml, _headers, nginx.conf, next.config.*, and live URLs.'
+    required: false
+    default: 'true'
+  fail-on:
+    description: 'Minimum severity threshold that fails the workflow: critical | high | medium | low | none.'
+    required: false
+    default: 'high'
+  output-dir:
+    description: 'Directory where JSON report and (Pro) SARIF 2.1.0, QSA Evidence Markdown, CSV Register, and Tamper Alert JSON are written.'
+    required: false
+    default: '.paypage-guard-report'
+  target-urls:
+    description: 'Optional comma- or newline-separated HTTPS payment-page URLs for Req 11.6.1 live header & script tamper monitoring.'
+    required: false
+    default: ''
+  baseline-path:
+    description: 'Path to the committed Req 11.6.1 cryptographic baseline lockfile (.pci-baseline.lock.json) for Pro live tamper-diff.'
+    required: false
+    default: '.pci-baseline.lock.json'
+  update-baseline:
+    description: 'Pro: Write/refresh .pci-baseline.lock.json from current live target-urls snapshots for reviewed PR commit.'
+    required: false
+    default: 'false'
+  hash-external-scripts:
+    description: 'Pro: Fetch external script bodies on live target-urls to compute live SHA-384 tamper fingerprints.'
+    required: false
+    default: 'true'
+  generate-inventory:
+    description: 'Pro: Emit a starter draft-.pci-script-inventory.json with pre-computed SHA-384 inline hashes.'
+    required: false
+    default: 'false'
+  allow-insecure-localhost:
+    description: 'Allow http://127.0.0.1 or http://localhost target-urls for local CI staging tests only (never for production).'
+    required: false
+    default: 'false'
+  license-key:
+    description: 'Optional air-gapped offline ES256 Pro Team/Agency license key (store in secrets.PAYPAGE_GUARD_LICENSE). Zero outbound telemetry.'
+    required: false
+    default: ''
+
+outputs:
+  status:
+    description: 'Gate result: pass or fail.'
+  score:
+    description: 'Payment-page compliance score from 0 to 100.'
+  findings-count:
+    description: 'Total number of PCI-DSS 6.4.3 & 11.6.1 findings.'
+  critical-count:
+    description: 'Number of Critical findings.'
+  high-count:
+    description: 'Number of High findings.'
+  scripts-found:
+    description: 'Total payment-page scripts discovered.'
+  unauthorized-scripts:
+    description: 'Number of scripts missing authorization in inventory or allowlist.'
+  tamper-detected:
+    description: 'true if Req 11.6.1 live header or script SHA-384 tamper drift was detected against .pci-baseline.lock.json.'
+  license-tier:
+    description: 'Active license tier (free, team, or agency).'
+  report-path:
+    description: 'Path to paypage-guard-report.json.'
+  sarif-path:
+    description: 'Pro: Path to paypage-guard.sarif (SARIF 2.1.0 for GitHub Security tab).'
+  evidence-path:
+    description: 'Pro: Path to SHA-256 sealed qsa-evidence-report.md.'
+  csv-path:
+    description: 'Pro: Path to pci-script-inventory-register.csv.'
+  tamper-alert-path:
+    description: 'Pro: Path to tamper-alert.json (Slack Block Kit + webhook JSON payload).'
+
+runs:
+  using: 'node24'
+  main: 'dist/index.js'

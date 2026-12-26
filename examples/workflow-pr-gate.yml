@@ -1,0 +1,39 @@
+name: PCI-DSS 6.4.3 Payment-Page PR Gate
+
+on:
+  pull_request:
+    paths:
+      - 'src/pages/checkout/**'
+      - 'public/checkout/**'
+      - '.pci-script-inventory.json'
+      - 'vercel.json'
+      - 'next.config.*'
+
+permissions:
+  contents: read
+  security-events: write # Optional: only needed when uploading Pro SARIF
+
+jobs:
+  paypage-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run PayPageGuard (Req 6.4.3 + CSP/SRI Gate)
+        id: pci
+        uses: Maffiay/paypage-guard-action@v1
+        with:
+          paths: 'src/pages/checkout, public/checkout'
+          inventory-path: '.pci-script-inventory.json'
+          require-sri: 'true'
+          check-csp: 'true'
+          fail-on: 'high'
+          # Optional air-gapped offline ES256 Pro Team License (zero telemetry):
+          license-key: ${{ secrets.PAYPAGE_GUARD_LICENSE }}
+
+      - name: Upload SARIF to GitHub Security Tab (Pro)
+        if: always() && steps.pci.outputs.sarif-path != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.pci.outputs.sarif-path }}
